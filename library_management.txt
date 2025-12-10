@@ -1,0 +1,111 @@
+-- FILE 1: database_setup.sql
+-- Library Management System Database Setup
+-- Class 12 IP Project
+
+-- Drop database if exists and create fresh
+DROP DATABASE IF EXISTS library_management;
+CREATE DATABASE library_management;
+USE library_management;
+
+-- Table 1: Books
+-- Stores information about all books in the library
+CREATE TABLE books (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(200) NOT NULL,
+    isbn VARCHAR(20) UNIQUE NOT NULL,
+    author VARCHAR(100) NOT NULL,
+    genre VARCHAR(50) NOT NULL,
+    total_quantity INT NOT NULL DEFAULT 1,
+    CHECK (total_quantity >= 0)
+);
+
+-- Table 2: Members
+-- Stores library member information
+CREATE TABLE members (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    name VARCHAR(100) NOT NULL,
+    contact VARCHAR(15) NOT NULL UNIQUE
+);
+
+-- Table 3: Availability
+-- Tracks real-time availability of each book
+CREATE TABLE availability (
+    book_id INT PRIMARY KEY,
+    available_count INT NOT NULL DEFAULT 0,
+    reserved_count INT NOT NULL DEFAULT 0,
+    issued_count INT NOT NULL DEFAULT 0,
+    FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
+    CHECK (available_count >= 0),
+    CHECK (reserved_count >= 0),
+    CHECK (issued_count >= 0)
+);
+
+-- Table 4: Reports
+-- Stores all issue/return transaction history
+CREATE TABLE reports (
+    id INT PRIMARY KEY AUTO_INCREMENT,
+    book_id INT NOT NULL,
+    member_id INT NOT NULL,
+    isbn VARCHAR(20) NOT NULL,
+    book_name VARCHAR(200) NOT NULL,
+    issue_date DATE NOT NULL,
+    return_date DATE DEFAULT NULL,
+    status ENUM('Issued', 'Returned', 'Reserved') NOT NULL DEFAULT 'Issued',
+    FOREIGN KEY (book_id) REFERENCES books(id) ON DELETE CASCADE,
+    FOREIGN KEY (member_id) REFERENCES members(id) ON DELETE CASCADE
+);
+
+-- Insert 10 Sample Books
+INSERT INTO books (name, isbn, author, genre, total_quantity) VALUES
+('To Kill a Mockingbird', '978-0061120084', 'Harper Lee', 'Fiction', 3),
+('1984', '978-0451524935', 'George Orwell', 'Dystopian', 5),
+('The Great Gatsby', '978-0743273565', 'F. Scott Fitzgerald', 'Classic', 2),
+('Harry Potter and the Philosophers Stone', '978-0439708180', 'J.K. Rowling', 'Fantasy', 4),
+('The Catcher in the Rye', '978-0316769488', 'J.D. Salinger', 'Fiction', 3),
+('Pride and Prejudice', '978-0141439518', 'Jane Austen', 'Romance', 2),
+('The Hobbit', '978-0547928227', 'J.R.R. Tolkien', 'Fantasy', 3),
+('Brave New World', '978-0060850524', 'Aldous Huxley', 'Science Fiction', 4),
+('The Da Vinci Code', '978-0307474278', 'Dan Brown', 'Mystery', 5),
+('The Alchemist', '978-0062315007', 'Paulo Coelho', 'Fiction', 6);
+
+-- Insert 5 Sample Members
+INSERT INTO members (name, contact) VALUES
+('Rahul Sharma', '9876543210'),
+('Priya Patel', '9876543211'),
+('Amit Kumar', '9876543212'),
+('Sneha Singh', '9876543213'),
+('Vikram Reddy', '9876543214');
+
+-- Initialize Availability Table from Books Table
+-- All books start as available
+INSERT INTO availability (book_id, available_count, reserved_count, issued_count)
+SELECT id, total_quantity, 0, 0 FROM books;
+
+-- Insert Sample Transactions (3-4 records)
+-- Transaction 1: Rahul borrowed '1984' on 2024-11-01 and returned on 2024-11-15
+INSERT INTO reports (book_id, member_id, isbn, book_name, issue_date, return_date, status)
+VALUES (2, 1, '978-0451524935', '1984', '2024-11-01', '2024-11-15', 'Returned');
+
+-- Transaction 2: Priya borrowed 'Harry Potter' on 2024-11-10 (still issued)
+INSERT INTO reports (book_id, member_id, isbn, book_name, issue_date, return_date, status)
+VALUES (4, 2, '978-0439708180', 'Harry Potter and the Philosophers Stone', '2024-11-10', NULL, 'Issued');
+
+-- Update availability for issued book
+UPDATE availability SET available_count = available_count - 1, issued_count = issued_count + 1 WHERE book_id = 4;
+
+-- Transaction 3: Amit borrowed 'The Alchemist' on 2024-12-01 (still issued)
+INSERT INTO reports (book_id, member_id, isbn, book_name, issue_date, return_date, status)
+VALUES (10, 3, '978-0062315007', 'The Alchemist', '2024-12-01', NULL, 'Issued');
+
+-- Update availability for issued book
+UPDATE availability SET available_count = available_count - 1, issued_count = issued_count + 1 WHERE book_id = 10;
+
+-- Transaction 4: Sneha reserved 'The Great Gatsby' on 2024-12-05
+INSERT INTO reports (book_id, member_id, isbn, book_name, issue_date, return_date, status)
+VALUES (3, 4, '978-0743273565', 'The Great Gatsby', '2024-12-05', NULL, 'Reserved');
+
+-- Update availability for reserved book
+UPDATE availability SET available_count = available_count - 1, reserved_count = reserved_count + 1 WHERE book_id = 3;
+
+-- Verify Setup
+SELECT 'Database setup completed successfully!' AS Status;
